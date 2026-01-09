@@ -1,36 +1,207 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nihongo Mastery
+
+A comprehensive Japanese language learning web app for JLPT N5 to N1, featuring spaced repetition, per-word romaji, and unique Koine Greek grammar insights.
+
+## Features
+
+- **Full JLPT Curriculum**: Structured lessons from N5 (beginner) to N1 (advanced)
+- **Smart SRS Reviews**: FSRS algorithm for optimal memory retention
+- **Per-Word Romaji**: Every Japanese word displays inline romaji (non-negotiable!)
+- **Greek Lens**: Koine Greek grammar mappings for deeper understanding
+- **Text-to-Speech**: Japanese audio playback via Web Speech API
+- **Progress Tracking**: Firebase-backed persistent progress across devices
+- **Dark Mode**: Light/dark/system theme support
+
+## Tech Stack
+
+- **Framework**: Next.js 15 (App Router) + TypeScript
+- **Styling**: TailwindCSS v4 + shadcn/ui components
+- **State**: Zustand (local) + Firebase Firestore (persistent)
+- **Auth**: Firebase Authentication (Google + Email)
+- **SRS**: Custom FSRS implementation
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Node.js 18+ and npm
+- Firebase project with Firestore and Authentication enabled
+
+### Installation
+
+1. Clone the repository:
+   ```bash
+   git clone <your-repo-url>
+   cd nihongo-mastery
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Set up environment variables:
+   ```bash
+   cp .env.example .env.local
+   ```
+
+4. Add your Firebase credentials to `.env.local`:
+   ```env
+   NEXT_PUBLIC_FIREBASE_API_KEY=your-api-key
+   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+   NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
+   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
+   NEXT_PUBLIC_FIREBASE_APP_ID=your-app-id
+   ```
+
+5. Run the development server:
+   ```bash
+   npm run dev
+   ```
+
+6. Open [http://localhost:3000](http://localhost:3000)
+
+## Firebase Setup
+
+### Firestore Security Rules
+
+Deploy these rules to your Firestore:
+
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can only access their own data
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      // SRS cards subcollection
+      match /cards/{cardId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      // Mistakes log subcollection
+      match /mistakes/{mistakeId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      // Daily stats subcollection
+      match /dailyStats/{date} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+  }
+}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Authentication Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Go to Firebase Console > Authentication > Sign-in method
+2. Enable **Google** provider
+3. Enable **Email/Password** provider
+4. Add your domain to authorized domains
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deployment
 
-## Learn More
+### Deploy to Vercel
 
-To learn more about Next.js, take a look at the following resources:
+1. Push your code to GitHub
+2. Connect to Vercel at [vercel.com](https://vercel.com)
+3. Add environment variables in Vercel dashboard
+4. Deploy!
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Build Commands
 
-## Deploy on Vercel
+```bash
+# Development
+npm run dev
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# Production build
+npm run build
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# Start production server
+npm start
+
+# Lint
+npm run lint
+```
+
+## Project Structure
+
+```
+src/
+├── app/                    # Next.js App Router pages
+│   ├── page.tsx           # Landing page with auth
+│   ├── dashboard/         # Main dashboard
+│   ├── learn/             # Module and lesson pages
+│   ├── review/            # SRS review session
+│   ├── practice/          # Quiz and exercises
+│   ├── onboarding/        # New user setup
+│   └── settings/          # User preferences
+├── components/
+│   ├── common/            # ChunkDisplay, SentenceCard, etc.
+│   ├── layout/            # AppShell, Header, Sidebar
+│   ├── providers/         # React context providers
+│   └── ui/                # shadcn/ui components
+├── content/
+│   ├── kana/              # Hiragana/Katakana data
+│   └── n5/                # N5 curriculum content
+├── lib/
+│   ├── firebase/          # Firebase config and services
+│   ├── fsrs/              # FSRS spaced repetition algorithm
+│   ├── stores/            # Zustand state stores
+│   └── tts.ts             # Text-to-speech service
+└── types/                 # TypeScript type definitions
+```
+
+## Key Concepts
+
+### JapaneseChunk
+
+All Japanese text is stored as "chunks" with required romaji:
+
+```typescript
+interface JapaneseChunk {
+  jp: string;       // Japanese text
+  romaji: string;   // Required romanization
+  furigana?: string; // Reading for kanji
+  gloss?: string;   // English meaning
+  pos?: string;     // Part of speech
+}
+```
+
+### FSRS Algorithm
+
+The app uses Free Spaced Repetition Scheduler (FSRS) for optimal review timing:
+
+- More accurate than SM-2 for long-term retention
+- Tracks stability (memory strength) and difficulty per card
+- Leech detection at 8 lapses threshold
+- Personalized parameters per user
+
+### Greek Lens
+
+For users with Koine Greek background, grammar points include mappings to Greek concepts:
+
+- Particles mapped to Greek cases (は → nominative/topic, を → accusative)
+- Verb aspects compared to Greek verbal system
+- Word order patterns related to Greek syntax
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Run `npm run build` to verify
+5. Submit a pull request
+
+## License
+
+MIT License - see LICENSE file for details.
+
+---
+
+Built with love for Japanese learners

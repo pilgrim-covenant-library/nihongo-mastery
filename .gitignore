@@ -39,3 +39,18 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Ralph autonomous agent metadata
+.call_count
+.circuit_breaker_history
+.circuit_breaker_state
+.exit_signals
+.last_output_length
+.last_reset
+.response_analysis
+@AGENT.md
+@fix_plan.md
+PROMPT.md
+logs/
+progress.json
+status.json
